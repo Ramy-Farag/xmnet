@@ -1,22 +1,22 @@
 # XMNet
 
-**IEEE IJCNN 2024** &nbsp; · &nbsp; [Paper](https://doi.org/10.1109/IJCNN60899.2024.10651093) &nbsp; · &nbsp; [Dataset](https://drive.google.com/drive/folders/10QKsb3v__qpHuMqM96EA40M_M2DeYXN3) &nbsp; · &nbsp; [Training guide](docs/training.md) &nbsp; · &nbsp; [Citation](#citation)
+**IEEE IJCNN 2024** · [Paper](https://doi.org/10.1109/IJCNN60899.2024.10651093) · [Dataset](https://drive.google.com/drive/folders/10QKsb3v__qpHuMqM96EA40M_M2DeYXN3) · [Training guide](docs/training.md) · [Citation](#citation)
 
-Two cultivars can have nearly identical leaf outlines. **XMNet** learns which fine details distinguish them and traces their vein networks with a shared image encoder. The classifier learns spatial attention from image features alone. A separate decoder uses features at multiple scales to predict the vein mask.
+XMNet identifies plant varieties from leaf images and marks the veins in each image. Both tasks use the same image encoder.
 
-![A shared encoder processes a leaf image. Pooled, attention-weighted features feed XGBoost for classification, while a decoder predicts a vein mask.](docs/pipeline.svg)
+![The encoder extracts features from a leaf image. XGBoost uses them to predict the variety, and a decoder maps the veins.](docs/pipeline.svg)
 
 ## How it works
 
-- **Spatial attention** combines the channel mean and maximum with a learned 1 × 1 convolution. The network blends the weighted and original features equally.
-- **Classification** trains a linear head on pooled features. An optional second stage fits a linear XGBoost classifier with Optuna.
-- **Segmentation** uses skip connections from five encoder stages. Train the decoder from a classification checkpoint or optimize both tasks together.
+- **Spatial attention** helps the model decide which parts of the image to focus on.
+- **Classification** uses a linear classifier to predict the plant variety. You can also train XGBoost on the same features and use Optuna to tune it.
+- **Segmentation** uses features from five stages of the encoder to mark vein pixels. You can train the decoder separately or train both tasks together.
 
-The default classification path needs only images and class labels. Vein masks are required for segmentation and the optional mask-guided comparison.
+For classification, you need images and class labels. For segmentation or mask-guided training, you also need a vein mask for each image.
 
 ## Quick start
 
-Use Python 3.12 in a fresh environment. These commands use a POSIX shell.
+Use Python 3.12. Run these commands in Bash.
 
 ```bash
 git clone https://github.com/Ramy-Farag/xmnet.git
@@ -27,22 +27,22 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-The [CPU tests](tests/test_xmnet.py) exercise the DenseNet-161 classifier, image and mask loading, and transfer to both decoders using synthetic data. They run without dataset or pretrained weight downloads.
+The [CPU tests](tests/test_xmnet.py) check image and mask loading, the DenseNet-161 classifier and both decoders. They use generated images and run without a dataset or pretrained weights.
 
 ## Train on soybean leaves
 
-Follow the [dataset layout](docs/training.md#dataset-layout) to prepare `data/soybean_2_1/`. Start with the classifier and use the checkpoint path printed at the end of training for the decoder.
+Set up `data/soybean_2_1/` as shown in the [training guide](docs/training.md#dataset-layout).
 
-**1. Train the classifier and fit XGBoost**
+### 1. Train the classifier and fit XGBoost
 
 ```bash
 python Train.py --xmnet --cls_included --backbone_class densenet161 \
   --data_dir ./data --dataset soybean_2_1 --num_classes 200
 ```
 
-**2. Train the U-Net decoder with the encoder frozen**
+### 2. Train the U-Net decoder
 
-Replace the example path with the saved classification checkpoint.
+Replace `./checkpoint/your_classifier.pth` with the path printed in step 1. The `--freeze_all` flag keeps the encoder and classifier weights fixed while the decoder trains.
 
 ```bash
 python Train.py --xmnet --seg_included --unet --freeze_all \
@@ -50,20 +50,20 @@ python Train.py --xmnet --seg_included --unet --freeze_all \
   --num_classes 200 --model_path ./checkpoint/your_classifier.pth
 ```
 
-Use `--trials 0` to skip XGBoost or `--batch_size 2` to reduce memory use. See the [training guide](docs/training.md) for joint training, comparison runs, Docker and output files.
+Use `--trials 0` to skip XGBoost or `--batch_size 2` to use less memory. The [training guide](docs/training.md) covers other training options, Docker and output files.
 
 ## Code
 
 | File | Purpose |
 | --- | --- |
-| [Train.py](Train.py) | Training, checkpoint transfer, evaluation and XGBoost fitting |
-| [backboneModels.py](backboneModels.py) | Encoders, attention and pooled feature extraction |
-| [unet3.py](unet3.py) | U-Net and U-Net 3+ decoders |
-| [leafvein2.py](leafvein2.py) | Paired image and mask transforms |
+| [Train.py](Train.py) | Trains and evaluates the models |
+| [backboneModels.py](backboneModels.py) | Defines the encoders and attention layers |
+| [unet3.py](unet3.py) | Defines the U-Net and U-Net 3+ decoders |
+| [leafvein2.py](leafvein2.py) | Loads images and masks and applies the same crops and flips to both |
 
 ## Citation
 
-If you use XMNet in your research, please cite the [IJCNN paper](https://doi.org/10.1109/IJCNN60899.2024.10651093). GitHub also reads [CITATION.cff](CITATION.cff).
+If you use XMNet in your research, please cite the [IJCNN paper](https://doi.org/10.1109/IJCNN60899.2024.10651093). See [CITATION.cff](CITATION.cff) or copy the BibTeX below.
 
 <details>
 <summary>Copy BibTeX</summary>
@@ -84,4 +84,4 @@ If you use XMNet in your research, please cite the [IJCNN paper](https://doi.org
 
 </details>
 
-This implementation builds on [MGANet](https://github.com/Markin-Wang/MGANet). The [earlier code snapshot](https://github.com/Ramy-Farag/xmnet/tree/3563a4e82dcf80f9d24b9622985e85267b989d6d) preserves the original experiment scripts.
+This code builds on [MGANet](https://github.com/Markin-Wang/MGANet). You can also view the [original training scripts](https://github.com/Ramy-Farag/xmnet/tree/3563a4e82dcf80f9d24b9622985e85267b989d6d).

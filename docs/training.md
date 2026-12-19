@@ -4,34 +4,36 @@
 
 ## Dataset layout
 
-Download the data from the [shared folder](https://drive.google.com/drive/folders/10QKsb3v__qpHuMqM96EA40M_M2DeYXN3) if you have access. Only load trusted label files and checkpoints. The original label format uses Python pickle, which can execute code when opened.
+Download the dataset from the [shared folder](https://drive.google.com/drive/folders/10QKsb3v__qpHuMqM96EA40M_M2DeYXN3). Use label files and checkpoints only from sources you trust. Python can run code when it reads a pickle file such as `labels.pkl`.
 
-`--data_dir` points to the parent of the dataset folder. The example below uses `--data_dir ./data --dataset soybean_2_1`.
+Set `--data_dir` to the folder that contains your dataset. For example, `--data_dir ./data --dataset soybean_2_1` tells the script to look in `./data/soybean_2_1/`.
 
 | Example path | Contents |
 | --- | --- |
-| `data/soybean_2_1/train/7.jpg` | Training image with integer ID 7 |
-| `data/soybean_2_1/test/42.jpg` | Test image with integer ID 42 |
-| `data/soybean_2_1/labels.pkl` | A mapping or sequence indexed by integer image ID. Class labels begin at 1. |
-| `data/soybean_2_1/l2_mask/7.png` | Single-channel mask matching the dimensions of image 7. Nonzero pixels mark veins. |
+| `data/soybean_2_1/train/7.jpg` | Training image with ID 7 |
+| `data/soybean_2_1/test/42.jpg` | Test image with ID 42 |
+| `data/soybean_2_1/labels.pkl` | Look up each label by image ID. For example, `labels[7]` gives the class for image 7. Class numbers start at 1. |
+| `data/soybean_2_1/l2_mask/7.png` | A single-channel mask the same size as image 7. Nonzero pixels mark veins. |
 
-For segmentation or mask guidance, provide one mask for every training and test image. Keep each specimen in a single split. The loader applies the same crop and flip to the paired image and mask.
+For segmentation or mask guidance, include a mask for each training and test image. The code crops and flips each image and its mask together. Keep all images of the same specimen in the same split.
 
 ## Training modes
 
-Run the commands from the repository root. The first run downloads torchvision weights unless you supply a checkpoint or pass `--no_pretrained`. Use `python Train.py --help` to list all options.
+Run these commands from the project folder. The first run downloads pretrained weights from torchvision unless you load a checkpoint or use `--no_pretrained`. Run `python Train.py --help` to see all options.
 
 | Goal | Options |
 | --- | --- |
-| Train the classification head | `--xmnet --cls_included` |
-| Fine-tune a decoder | `--xmnet --seg_included --unet --freeze_all --model_path PATH` |
-| Train both heads together | `--xmnet --cls_included --seg_included --unet` |
+| Train the classifier | `--xmnet --cls_included` |
+| Train the decoder using a saved classifier | `--xmnet --seg_included --unet --freeze_all --model_path PATH` |
+| Train both tasks together | `--xmnet --cls_included --seg_included --unet` |
 | Compare mask-guided attention | `--xmnet --cls_included --maskguided` |
-| Run the backbone baseline | `--cls_included` |
+| Train without attention | `--cls_included` |
 
-The default encoder is DenseNet-161. Other supported encoders are DenseNet-121, ResNet-18, ResNet-34, ResNet-50 and MobileNet V2. Use the same backbone and class count when transferring a classifier to the segmentation model. The decoder defaults to U-Net 3+ when `--unet` is omitted.
+XMNet uses DenseNet-161 by default. You can also use DenseNet-121, ResNet-18, ResNet-34, ResNet-50 or MobileNet V2. If you load a classifier checkpoint, keep the same encoder and number of classes. For segmentation, use `--unet` for U-Net or leave it out for U-Net 3+.
 
-For a short check on prepared data, run one epoch with a smaller crop and skip the booster.
+### Try one epoch
+
+This example uses small images and skips XGBoost so you can check your setup quickly.
 
 ```bash
 python Train.py --xmnet --cls_included --data_dir ./data --dataset soybean_2_1 \
@@ -39,29 +41,48 @@ python Train.py --xmnet --cls_included --data_dir ./data --dataset soybean_2_1 \
   --no_pretrained --trials 0
 ```
 
-The [shell script](../train_model_cls.sh) offers soybean classification presets. Choose `1` for XMNet, `2` for mask guidance or `3` for the backbone baseline. The next arguments specify the encoder and data directory.
+The [shell script](../train_model_cls.sh) has three options for soybean classification. Use `1` for XMNet, `2` for mask guidance or `3` to train without attention. Then give the encoder name and data folder.
 
 ```bash
 ./train_model_cls.sh 1 densenet161 ./data --batch_size 4 --trials 0
 ```
 
-## Settings and outputs
+## Default settings
 
-Training uses SGD with momentum 0.9, weight decay 0.0005 and cosine annealing over 150 epochs by default. The initial learning rate is 0.05. Crops default to 448 × 448. Use a multiple of 32 for `--seg_size`. Batch size defaults to 32 or 8 when starting from a checkpoint. CUDA is selected automatically when available. Pass `--amp` for mixed precision or `--dataparallel` for multiple GPUs.
+| Setting | Default |
+| --- | --- |
+| Image crop | 448 × 448 pixels. Use a multiple of 32 for `--seg_size`. |
+| Batch size | 32 images, or 8 when loading a checkpoint |
+| Training length | 150 epochs |
+| Optimizer | SGD with momentum 0.9 and weight decay 0.0005 |
+| Learning rate | Starts at 0.05 and follows a cosine schedule |
 
-- `checkpoint/` contains the weights with the lowest mean training loss for each run. Loading a checkpoint initializes weights and starts a new optimizer and schedule.
-- `results/<backbone>/<experiment>/<timestamp>/` contains the configuration and per-epoch metrics. Accuracy and mean batch IoU are fractions. The decoder produces half-resolution mask logits.
-- When classification and XGBoost are enabled, the same directory contains `booster.json` and `xgboost.json` with the selected parameters and final test accuracy.
+The script uses CUDA when available. Use `--amp` for mixed precision or `--dataparallel` for multiple GPUs.
 
-### Interpretation
+## Saved files
 
-The current runner extracts pooled features once from the saved checkpoint. Optuna minimizes training log loss over 150 trials by default, tuning the linear booster's regularization and learning rate. All classes must be present in the training split. Training loss measures fit to the training set. Use a separate validation split for independent model selection in new experiments.
+The script saves the weights with the lowest average training loss in `checkpoint/`. Loading a checkpoint restores the weights and starts a new optimizer and learning rate schedule.
 
-The [earlier script](https://github.com/Ramy-Farag/xmnet/blob/3563a4e82dcf80f9d24b9622985e85267b989d6d/Train.py) used the test split for booster early stopping. The current runner keeps test labels out of booster fitting and scores the selected booster once. These changes can affect results. Refer to the [paper](https://doi.org/10.1109/IJCNN60899.2024.10651093) for published comparisons.
+Each run gets a folder under `results/<backbone>/<experiment>/<timestamp>/`.
+
+| File | Contents |
+| --- | --- |
+| `config.json` | Settings for the run |
+| `metrics.csv` | Loss and scores after each epoch. Accuracy and mean batch IoU range from 0 to 1. |
+| `booster.json` | Trained XGBoost model, if enabled |
+| `xgboost.json` | XGBoost settings, training loss and test accuracy, if enabled |
+
+The decoder predicts a mask at half the input width and height.
+
+## How XGBoost is evaluated
+
+Include every class in the training set. The script loads the saved classifier and extracts image features once. By default, Optuna tries 150 combinations of learning rate and regularization settings. It chooses the combination with the lowest training log loss. For new experiments, use a separate validation set to check how well those settings work on unseen images.
+
+The [original script](https://github.com/Ramy-Farag/xmnet/blob/3563a4e82dcf80f9d24b9622985e85267b989d6d/Train.py) used test scores to decide when to stop training XGBoost. The current script evaluates XGBoost on the test set once, after training. Results may differ from those in the [paper](https://doi.org/10.1109/IJCNN60899.2024.10651093).
 
 ## Docker
 
-The [Dockerfile](../Dockerfile) packages the code and dependencies. Mount the dataset read-only and keep outputs on the host. For GPU training, use a CUDA-capable Docker host with the NVIDIA container runtime.
+Build the image with the [Dockerfile](../Dockerfile) and run the CPU tests first. The last command trains on a GPU and requires the NVIDIA container runtime. It mounts the data as read-only and saves results on your computer.
 
 ```bash
 docker build -t xmnet .
