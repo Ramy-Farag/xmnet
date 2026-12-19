@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this implementation in your research, please cite the paper below."
+title: "XMNet for ultra-fine-grained classification and segmentation"
+type: software
+repository-code: "https://github.com/Ramy-Farag/xmnet"
+authors:
+  - given-names: Ramy
+    family-names: Farag
+preferred-citation:
+  type: conference-paper
+  title: "XMNet: XGBoost with Multitasking Network for Classification and Segmentation of Ultra-Fine-Grained Datasets"
+  authors:
+    - given-names: "Ramy"
+      family-names: "Farag"
+    - given-names: "Jacket"
+      family-names: "Demby's"
+    - given-names: "Muhammad"
+      family-names: "Arifuzzaman"
+    - given-names: "Guilherme N."
+      family-names: "DeSouza"
+  collection-title: "2024 International Joint Conference on Neural Networks (IJCNN)"
+  year: 2024
+  start: 1
+  end: 6
+  doi: "10.1109/IJCNN60899.2024.10651093"

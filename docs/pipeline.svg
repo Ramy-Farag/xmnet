@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 238" width="1000" height="238" role="img" aria-labelledby="title desc">
+  <title id="title">XMNet classification and vein segmentation</title>
+  <desc id="desc">A leaf image passes through a shared encoder. Spatially weighted features feed a classifier and XGBoost. Multiscale features feed a decoder that returns a vein mask.</desc>
+  <defs>
+    <linearGradient id="forest" x2="1" y2=".4">
+      <stop stop-color="#0d3536"/><stop offset="1" stop-color="#102528"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".8" y2="1">
+      <stop stop-color="#a2e6a8"/><stop offset="1" stop-color="#35ae95"/>
+    </linearGradient>
+    <linearGradient id="features" x2="1" y2="0">
+      <stop stop-color="#80d6ad" stop-opacity=".6"/><stop offset="1" stop-color="#52d0c8" stop-opacity=".18"/>
+    </linearGradient>
+    <g id="veins" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="3.8" d="M-46 54Q-7 20 34-47"/>
+      <path stroke-width="2.4" d="M-32 41Q-46 27-41-1M-18 25Q-31 4-25-23M-3 6Q-12-17-5-37M12-15Q9-30 15-43M-31 40Q-5 44 14 32M-17 24Q10 24 30 9M-2 5Q19 4 36-15M13-16Q31-24 39-37"/>
+      <path stroke-width="1.4" d="M-39 28-48 18M-24 12-36 1M-27-4-18-16M-8-11-16-25M-8-19 2-33M6 19 18 9M17 15 26 16M12 2 19-7M26-6 35-6M-11 41 2 30"/>
+    </g>
+    <g id="tip" fill="none" stroke="#92b6ac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m-7-7 7 7-7 7"/>
+    </g>
+    <g id="plane" fill="url(#features)" stroke="#85dcc4" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M0 0l61-21v87L0 87Z"/>
+      <path fill="none" opacity=".66" stroke-width="1" d="m0 22 61-21M0 44l61-21M0 66l61-21M15-5v87M30-10v87M45-15v87"/>
+    </g>
+  </defs>
+  <rect width="1000" height="238" rx="16" fill="url(#forest)"/>
+  <g transform="translate(115,94)">
+    <path fill="url(#leaf)" d="M-34 43C-68 6-52-37 5-48Q32-54 43-64C51-32 52 6 25 32Q3 52-34 43Z"/>
+    <path fill="#228872" opacity=".55" d="M-34 43Q-4 13 43-64C51-32 52 6 25 32Q3 52-34 43Z"/>
+    <use xlink:href="#veins" stroke="#d5f7c7"/>
+  </g>
+  <path d="M192 97H274M442 97h50q13 0 13-13v-9q0-12 12-12h43M505 97v66q0 12 12 12h43" stroke="#92b6ac" stroke-width="2" fill="none"/>
+  <use xlink:href="#tip" x="274" y="97"/><use xlink:href="#tip" x="560" y="63"/><use xlink:href="#tip" x="560" y="175"/>
+  <g transform="translate(302 61)">
+    <use xlink:href="#plane"/><use xlink:href="#plane" x="26"/><use xlink:href="#plane" x="52"/>
+    <path fill="#ffce7d" d="M83 13l14-5v21l-14 5ZM68 40l14-5v21l-14 5Z"/>
+  </g>
+  <circle cx="505" cy="97" r="5" fill="#9be1c3"/>
+  <g fill="#183c3b" stroke="#33605a">
+    <rect x="583" y="17" width="394" height="92" rx="12"/>
+    <rect x="583" y="129" width="394" height="92" rx="12"/>
+  </g>
+  <path d="M620 85V69m26 16V42m26 43V59" stroke="#83d8b6" stroke-width="13" stroke-linecap="round"/>
+  <path d="M646 85V42" stroke="#ffca78" stroke-width="13" stroke-linecap="round"/>
+  <g transform="translate(646 175) scale(.61)">
+    <use xlink:href="#veins" stroke="#abe8bf"/>
+  </g>
+  <g font-family="Arial, Liberation Sans, sans-serif">
+    <g font-weight="bold" font-size="22" fill="#f1faf5">
+      <text text-anchor="middle" x="115" y="181">Leaf image</text><text text-anchor="middle" x="358" y="181">Shared encoder</text>
+      <text x="713" y="57">Classification</text><text x="713" y="169">Segmentation</text>
+    </g>
+    <g font-size="17" fill="#b5d5cc">
+      <text text-anchor="middle" x="115" y="207">RGB crop</text><text text-anchor="middle" x="358" y="207">Spatial attention</text>
+      <text x="713" y="83">Pooled features → XGBoost</text><text x="713" y="195">Decoder → vein mask</text>
+    </g>
+  </g>
+</svg>
