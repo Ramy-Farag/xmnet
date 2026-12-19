@@ -1,0 +1,27 @@
+# Local Python environment and development tools
+.venv/
+venv/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.vscode/
+.idea/
+
+# Datasets and training artifacts
+data/
+datasets/
+runs/
+results/
+checkpoint/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.pickle
+*.log

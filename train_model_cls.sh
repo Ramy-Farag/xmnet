@@ -1,56 +1,15 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -eu
 
-# Check if an argument is provided
-if [ $# -eq 0 ]; then
-    echo "No arguments provided. Please provide an argument (1-10)."
-    exit 1
-fi
-
-
-# Get the argument
-ARG=$1
-model=$2
-local_train=$3
-
-
-echo "Model Number: $ARG"
-echo "Backbone: $model"
-
-
-
-# Define the base command
-BASE_CMD="python -u Train.py"
-
-
-
-DATA_DIR="--data_dir /mnt/mywork/data"
-
-
-
-echo "Where training: $local_train"
-
-
-
-
-# Run the command based on the argument
-case $ARG in
-    1)
-        $BASE_CMD  --xmnet                --cls_included   --backbone_class  $model --dataset soybean_2_1
-        ;;
-
-    2)
-        $BASE_CMD  --xmnet --maskguided   --cls_included      --backbone_class  $model --dataset soybean_2_1
-        ;;
-
-   3)
-        $BASE_CMD                         --cls_included     --backbone_class  $model --dataset soybean_2_1
-        ;;
-
-
-    *)
-        echo "Invalid argument. Please provide a number between 1 and 10."
-        exit 1
-        ;;
+# Presets for the three classification experiments. Pass extra Train.py flags last.
+case "${1:-}" in
+    1) preset=(--xmnet) ;;
+    2) preset=(--xmnet --maskguided) ;;
+    3) preset=() ;;
+    *) echo "Usage: $0 {1|2|3} [backbone] [data_dir] [extra Train.py options]" >&2
+       exit 2 ;;
 esac
-
-echo "Command executed."
+backbone=${2:-densenet161}
+data_dir=${3:-./data}
+exec python -u "$(dirname "$0")/Train.py" --cls_included "${preset[@]}" \
+    --backbone_class "$backbone" --data_dir "$data_dir" --dataset soybean_2_1 "${@:4}"

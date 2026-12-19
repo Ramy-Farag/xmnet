@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements.txt
+!*.py
+!train_model_cls.sh
+!tests/
+!tests/*.py
